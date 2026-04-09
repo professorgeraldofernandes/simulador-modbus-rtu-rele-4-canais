@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador Modbus RTU - Relé 4 Canais</title>
+  <style>
+    :root {
+      --bg: #08111f;
+      --bg-soft: #0f1a2b;
+      --panel: rgba(17, 27, 46, 0.94);
+      --panel-2: rgba(10, 17, 31, 0.88);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #e5eefc;
+      --muted: #8ea3c7;
+      --primary: #2563eb;
+      --primary-2: #1d4ed8;
+      --success: #22c55e;
+      --success-2: #15803d;
+      --danger: #ef4444;
+      --danger-2: #b91c1c;
+      --warning: #f59e0b;
+      --warning-2: #c2410c;
+      --secondary: #475569;
+      --secondary-2: #334155;
+      --toggle: #3b82f6;
+      --toggle-2: #1d4ed8;
+      --lamp-off: #94a3b8;
+      --lamp-on: #ffd84d;
+      --lamp-glow: rgba(255, 216, 77, 0.45);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+      --radius: 22px;
+      --font: Inter, Segoe UI, Roboto, Arial, sans-serif;
+    }
+
+    body.light-theme {
+      --bg: #eef4fb;
+      --bg-soft: #dbe7f5;
+      --panel: rgba(255, 255, 255, 0.96);
+      --panel-2: rgba(244, 248, 252, 0.98);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #162235;
+      --muted: #60748f;
+      --primary: #2563eb;
+      --primary-2: #1d4ed8;
+      --success: #16a34a;
+      --success-2: #166534;
+      --danger: #dc2626;
+      --danger-2: #991b1b;
+      --warning: #ea580c;
+      --warning-2: #c2410c;
+      --secondary: #94a3b8;
+      --secondary-2: #64748b;
+      --toggle: #2563eb;
+      --toggle-2: #1d4ed8;
+      --lamp-off: #94a3b8;
+      --lamp-on: #facc15;
+      --lamp-glow: rgba(250, 204, 21, 0.28);
+      --shadow: 0 16px 34px rgba(15, 23, 42, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: var(--font);
+      background:
+        radial-gradient(circle at top left, rgba(59,130,246,0.14), transparent 26%),
+        radial-gradient(circle at top right, rgba(34,197,94,0.08), transparent 18%),
+        linear-gradient(160deg, var(--bg) 0%, var(--bg-soft) 100%);
+      color: var(--text);
+    }
+
+    body { padding: 16px; }
+
+    .container {
+      width: min(1480px, calc(100% - 16px));
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 380px minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .panel-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0));
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .panel-subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.4;
+    }
+
+    .panel-body, .workspace, .hero {
+      padding: 18px 20px;
+    }
+
+    .stack { display: grid; gap: 16px; }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field { display: grid; gap: 6px; }
+
+    .field label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 0.94rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .field textarea {
+      resize: vertical;
+      min-height: 88px;
+      font-family: Consolas, Monaco, monospace;
+      line-height: 1.45;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      border-color: rgba(96, 165, 250, 0.7);
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.14);
+    }
+
+    .hint, .small, .tiny {
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .hint { font-size: 0.78rem; }
+    .small { font-size: 0.8rem; }
+    .tiny { font-size: 0.72rem; }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      color: #fff;
+      cursor: pointer;
+      font-weight: 800;
+      transition: transform 0.16s ease, filter 0.16s ease, opacity 0.16s ease;
+      font-family: inherit;
+    }
+
+    button:hover { transform: translateY(-1px); filter: brightness(1.05); }
+    button:active { transform: translateY(0); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .button-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn-secondary { background: linear-gradient(135deg, var(--secondary), var(--secondary-2)); }
+    .btn-success { background: linear-gradient(135deg, var(--success), var(--success-2)); }
+    .btn-danger { background: linear-gradient(135deg, var(--danger), var(--danger-2)); }
+    .btn-warning { background: linear-gradient(135deg, var(--warning), var(--warning-2)); }
+    .btn-toggle { background: linear-gradient(135deg, var(--toggle), var(--toggle-2)); }
+
+    .panel-action-grid,
+    .subpanel-action-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .panel-action-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .subpanel-action-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .subpanel-action-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+
+    .panel-action-btn,
+    .subpanel-action-btn {
+      min-height: 62px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      justify-content: flex-start;
+      text-align: left;
+      border: 1px solid rgba(255,255,255,0.10);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -1px 0 rgba(0,0,0,0.24), 0 8px 16px rgba(0,0,0,0.16);
+    }
+
+    .subpanel-action-grid.cols-3 .subpanel-action-btn {
+      min-height: 94px;
+      padding: 12px 10px;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+    }
+
+    .panel-action-icon {
+      width: 22px;
+      height: 22px;
+      flex: 0 0 auto;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.1;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .panel-action-text { display: grid; gap: 2px; min-width: 0; }
+    .subpanel-action-grid.cols-3 .panel-action-text { justify-items: center; width: 100%; gap: 3px; }
+
+    .panel-action-title { font-size: 0.9rem; font-weight: 800; color: #fff; line-height: 1.1; }
+    .panel-action-subtitle { font-size: 0.7rem; line-height: 1.2; color: rgba(255,255,255,0.75); font-weight: 600; }
+
+    .btn-connect-panel { background: linear-gradient(135deg, var(--primary), var(--primary-2)); }
+    .btn-disconnect-panel { background: linear-gradient(135deg, #374151, #1f2937); }
+    .btn-sim-panel { background: linear-gradient(135deg, var(--warning), var(--warning-2)); }
+    .btn-read-panel,
+    .btn-frame-panel,
+    .btn-inputs-panel { background: linear-gradient(135deg, var(--secondary), var(--secondary-2)); }
+    .btn-crc-panel { background: linear-gradient(135deg, var(--primary), var(--primary-2)); }
+    .btn-clear-panel { background: linear-gradient(135deg, #64748b, #475569); }
+    .btn-allon-panel { background: linear-gradient(135deg, var(--success), var(--success-2)); }
+    .btn-alloff-panel { background: linear-gradient(135deg, var(--danger), var(--danger-2)); }
+
+    .hero {
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(155deg, rgba(59,130,246,0.16), rgba(8,17,31,0.08));
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(1.2rem, 1rem + 1vw, 1.85rem);
+      line-height: 1.15;
+    }
+
+    .hero p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      max-width: 900px;
+      line-height: 1.5;
+    }
+
+    .hero-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .version-badge,
+    .theme-toggle {
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .theme-toggle {
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+
+    .theme-toggle svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .status-badges {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 0.86rem;
+      color: var(--text);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--lamp-off);
+      box-shadow: 0 0 0 4px rgba(148, 163, 184, 0.12);
+      flex: 0 0 auto;
+    }
+
+    .dot.connected { background: var(--success); box-shadow: 0 0 0 4px rgba(34,197,94,0.12); }
+    .dot.simulation { background: var(--warning); box-shadow: 0 0 0 4px rgba(245,158,11,0.12); }
+
+    .workspace { display: grid; gap: 20px; }
+
+    .relay-grid,
+    .input-grid {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: repeat(4, minmax(190px, 1fr));
+    }
+
+    .relay-card,
+    .input-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      padding: 16px;
+      background: linear-gradient(180deg, rgba(13,20,35,0.98), rgba(9,15,26,0.98));
+      border: 1px solid rgba(148,163,184,0.14);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 14px 24px rgba(0,0,0,0.16);
+    }
+
+    body.light-theme .relay-card,
+    body.light-theme .input-card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(244,248,252,0.98));
+    }
+
+    .relay-card { min-height: 292px; display: grid; grid-template-rows: auto 1fr auto; gap: 14px; }
+    .input-card { min-height: 340px; display: grid; grid-template-rows: auto auto 1fr auto auto; gap: 12px; }
+
+    .relay-card::after,
+    .input-card::after {
+      content: "";
+      position: absolute;
+      inset: auto -20% -35% -20%;
+      height: 130px;
+      opacity: 0;
+      transition: opacity 0.24s ease;
+      pointer-events: none;
+    }
+
+    .relay-card::after { background: radial-gradient(circle, var(--lamp-glow), transparent 65%); }
+    .relay-card.on::after { opacity: 1; }
+    .input-card.high::after { background: radial-gradient(circle, rgba(34,197,94,0.18), transparent 65%); opacity: 1; }
+    .input-card.low::after { background: radial-gradient(circle, rgba(239,68,68,0.14), transparent 65%); opacity: 1; }
+
+    .relay-header,
+    .input-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .relay-name,
+    .input-name {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 900;
+    }
+
+    .relay-tag,
+    .input-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 68px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: rgba(51, 65, 85, 0.55);
+      color: #dce7fb;
+      border: 1px solid rgba(148,163,184,0.18);
+    }
+
+    body.light-theme .relay-tag,
+    body.light-theme .input-tag {
+      color: #1e293b;
+      background: rgba(148,163,184,0.18);
+    }
+
+    .lamp-wrap,
+    .pushbutton-wrap {
+      display: grid;
+      place-items: center;
+      padding: 6px 0;
+      min-height: 154px;
+    }
+
+    .lamp {
+      width: 116px;
+      height: 154px;
+      filter: drop-shadow(0 10px 18px rgba(0,0,0,0.28));
+      transition: transform 0.2s ease, filter 0.24s ease;
+    }
+
+    .relay-card.on .lamp {
+      transform: translateY(-2px) scale(1.02);
+      filter: drop-shadow(0 0 18px rgba(255,216,77,0.35)) drop-shadow(0 10px 18px rgba(0,0,0,0.26));
+    }
+
+    .lamp-bulb {
+      fill: rgba(107,114,128,0.10);
+      stroke: rgba(203,213,225,0.55);
+      stroke-width: 5;
+      transition: fill 0.24s ease, stroke 0.24s ease;
+    }
+
+    .lamp-detail {
+      stroke: rgba(203,213,225,0.45);
+      stroke-width: 4;
+      stroke-linecap: round;
+      transition: stroke 0.24s ease;
+    }
+
+    .lamp-base { fill: #94a3b8; transition: fill 0.24s ease; }
+    .lamp-glow { fill: transparent; transition: fill 0.24s ease; }
+
+    .relay-card.on .lamp-bulb { fill: var(--lamp-on); stroke: #ffe98d; }
+    .relay-card.on .lamp-detail { stroke: #fff4b6; }
+    .relay-card.on .lamp-base { fill: #94a3b8; }
+    .relay-card.on .lamp-glow { fill: var(--lamp-glow); }
+
+    .relay-state,
+    .input-state {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      border: 1px solid rgba(148,163,184,0.16);
+      background: var(--panel-2);
+      text-transform: uppercase;
+      font-size: 0.8rem;
+    }
+
+    .state-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--lamp-off);
+      transition: all 0.24s ease;
+    }
+
+    .relay-card.on .relay-state {
+      color: #fff7cf;
+      background: rgba(95,65,7,0.18);
+      border-color: rgba(245,158,11,0.32);
+    }
+
+    body.light-theme .relay-card.on .relay-state {
+      color: #8a4b00;
+      background: rgba(245,158,11,0.16);
+      border-color: rgba(245,158,11,0.34);
+    }
+
+    .relay-card.on .relay-state .state-dot {
+      background: var(--lamp-on);
+      box-shadow: 0 0 12px rgba(255,216,77,0.5);
+    }
+
+    body.light-theme .relay-card.on .relay-state .state-dot {
+      background: #f59e0b;
+      box-shadow: 0 0 12px rgba(245,158,11,0.28);
+    }
+
+    /* BAIXO ativo = vermelho | ALTO ativo = verde */
+    .input-card.low .input-state {
+      color: #fecaca;
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.30);
+    }
+
+    .input-card.high .input-state {
+      color: #dcfce7;
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.30);
+    }
+
+    .input-card.low .input-state .state-dot {
+      background: #ef4444;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.35);
+    }
+
+    .input-card.high .input-state .state-dot {
+      background: #22c55e;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.35);
+    }
+
+    body.light-theme .input-card.low .input-state {
+      color: #991b1b;
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.26);
+    }
+
+    body.light-theme .input-card.high .input-state {
+      color: #166534;
+      background: rgba(34, 197, 94, 0.12);
+      border-color: rgba(34, 197, 94, 0.26);
+    }
+
+    body.light-theme .input-card.low .input-state .state-dot {
+      background: #dc2626;
+      box-shadow: 0 0 10px rgba(220, 38, 38, 0.22);
+    }
+
+    body.light-theme .input-card.high .input-state .state-dot {
+      background: #16a34a;
+      box-shadow: 0 0 10px rgba(22, 163, 74, 0.22);
+    }
+
+    .relay-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .relay-actions button,
+    .input-action button {
+      width: 100%;
+      min-width: 0;
+      min-height: 42px;
+      padding: 10px 8px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -1px 0 rgba(0,0,0,0.20), 0 6px 12px rgba(0,0,0,0.16);
+    }
+
+    .relay-icon {
+      width: 20px;
+      height: 20px;
+      display: block;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+      pointer-events: none;
+    }
+
+    .pushbutton {
+      width: 116px;
+      height: 154px;
+      display: block;
+      filter: drop-shadow(0 10px 18px rgba(0,0,0,0.20));
+    }
+
+    .pb-frame {
+      fill: #2d3748;
+      stroke: none;
+    }
+
+    body.light-theme .pb-frame {
+      fill: #3b4758;
+      stroke: none;
+    }
+
+    .pb-side { display: none; }
+    body.light-theme .pb-side { display: none; }
+
+    .pb-green,
+    .pb-red {
+      stroke: rgba(255,255,255,0.14);
+      stroke-width: 1.2;
+      transition: opacity 0.24s ease, filter 0.24s ease;
+    }
+
+    .pb-green { fill: #4ade80; opacity: 0.28; }
+    .pb-red { fill: #ef4444; opacity: 0.28; }
+
+    .input-card.high .pb-green {
+      opacity: 1;
+      filter: drop-shadow(0 0 8px rgba(34,197,94,0.34));
+    }
+
+    .input-card.high .pb-red { opacity: 0.14; }
+    .input-card.low .pb-green { opacity: 0.14; }
+
+    .input-card.low .pb-red {
+      opacity: 1;
+      filter: drop-shadow(0 0 8px rgba(239,68,68,0.30));
+    }
+
+    .pb-mark {
+      stroke: rgba(255,255,255,0.82);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+
+    .pb-text { display: none; }
+
+    .level-badges {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .level-pill {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.18);
+      background: var(--panel-2);
+    }
+
+    .level-pill.active-low {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.30);
+      color: #ef4444;
+    }
+
+    .level-pill.active-high {
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.30);
+      color: #22c55e;
+    }
+
+    body.light-theme .level-pill.active-low {
+      color: #b91c1c;
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.22);
+    }
+
+    body.light-theme .level-pill.active-high {
+      color: #15803d;
+      background: rgba(34, 197, 94, 0.12);
+      border-color: rgba(34, 197, 94, 0.22);
+    }
+
+    .input-action {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .theme-toggle-small { background: linear-gradient(135deg, var(--secondary), var(--secondary-2)); }
+    .toggle-industrial { background: linear-gradient(135deg, var(--toggle), var(--toggle-2)); }
+
+    .monitor-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 20px;
+    }
+
+    .frame-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .kpi-label {
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .kpi-value {
+      font-size: 1.35rem;
+      font-weight: 900;
+    }
+
+    .note {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(59, 130, 246, 0.08);
+      border: 1px solid rgba(59, 130, 246, 0.16);
+      color: var(--text);
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+
+    .terminal {
+      background: rgba(5, 10, 18, 0.92);
+      color: #cfe1ff;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 16px;
+      padding: 12px;
+      min-height: 250px;
+      max-height: 340px;
+      overflow: auto;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    body.light-theme .terminal {
+      background: #f8fbff;
+      color: #1e293b;
+    }
+
+    .terminal .ok { color: #16a34a; }
+    .terminal .tx { color: #2563eb; }
+    .terminal .rx { color: #d97706; }
+    .terminal .warn { color: #ea580c; }
+    .terminal .err { color: #dc2626; }
+
+    @media (max-width: 1220px) {
+      .container { grid-template-columns: 1fr; }
+      .relay-grid, .input-grid { grid-template-columns: repeat(2, minmax(220px, 1fr)); }
+      .monitor-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 760px) {
+      body { padding: 10px; }
+      .container { width: min(100% - 4px, 1480px); }
+      .panel-body, .workspace, .hero { padding-left: 14px; padding-right: 14px; }
+      .field-grid,
+      .panel-action-grid,
+      .subpanel-action-grid,
+      .subpanel-action-grid.cols-3,
+      .relay-grid,
+      .input-grid,
+      .kpi-grid,
+      .relay-actions { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <aside class="panel">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Painel de Comunicação</h2>
+          <p class="panel-subtitle">Configuração serial, quadros Modbus RTU, simulação e monitoramento das entradas IN1 a IN4.</p>
+        </div>
+      </div>
+
+      <div class="panel-body stack">
+        <div class="field-grid">
+          <div class="field">
+            <label for="deviceAddress">Endereço do escravo</label>
+            <input id="deviceAddress" type="number" min="1" max="255" value="255" />
+          </div>
+          <div class="field">
+            <label for="baudRate">Baud rate</label>
+            <select id="baudRate">
+              <option value="4800">4800</option>
+              <option value="9600" selected>9600</option>
+              <option value="19200">19200</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="dataBits">Bits de dados</label>
+            <select id="dataBits"><option value="8" selected>8</option></select>
+          </div>
+          <div class="field">
+            <label for="stopBits">Stop bits</label>
+            <select id="stopBits">
+              <option value="1" selected>1</option>
+              <option value="2">2</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="parity">Paridade</label>
+            <select id="parity">
+              <option value="none" selected>Nenhuma</option>
+              <option value="even">Par</option>
+              <option value="odd">Ímpar</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="responseTimeout">Timeout de resposta (ms)</label>
+            <input id="responseTimeout" type="number" min="50" step="50" value="300" />
+          </div>
+        </div>
+
+        <div class="panel-action-grid">
+          <button id="btnConnect" class="panel-action-btn btn-connect-panel" type="button">
+            <svg class="panel-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h8"></path><path d="M9 4v6"></path><path d="M15 4v6"></path><path d="M6 10v3a6 6 0 0 0 12 0v-3"></path><path d="M12 16v4"></path></svg>
+            <span class="panel-action-text"><span class="panel-action-title">Conectar serial</span><span class="panel-action-subtitle">Abrir porta COM</span></span>
+          </button>
+
+          <button id="btnDisconnect" class="panel-action-btn btn-disconnect-panel" type="button" disabled>
+            <svg class="panel-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h8"></path><path d="M9 4v6"></path><path d="M15 4v6"></path><path d="M6 10v3a6 6 0 0 0 12 0v-3"></path><path d="M4 4l16 16"></path></svg>
+            <span class="panel-action-text"><span class="panel-action-title">Desconectar</span><span class="panel-action-subtitle">Fechar comunicação</span></span>
+          </button>
+
+          <button id="btnSimulation" class="panel-action-btn btn-sim-panel" type="button">
+            <svg class="panel-action-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="12" rx="2"></rect><path d="M9 19h6"></path><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"></path></svg>
+            <span class="panel-action-text"><span class="panel-action-title">Ativar simulação</span><span class="panel-action-subtitle">Operação sem hardware</span></span>
+          </button>
+
+          <button id="btnReadStatus" class="panel-action-btn btn-read-panel" type="button">
+            <svg class="panel-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>
+            <span class="panel-action-text"><span class="panel-action-title">Ler estados</span><span class="panel-action-subtitle">Consultar relés</span></span>
+          </button>
+        </div>
+
+        <div class="note">
+          Este arquivo pode operar em dois modos: <strong>real</strong>, via <strong>Web Serial</strong> com adaptador USB-RS485, e <strong>simulação</strong>, para testes visuais sem hardware. Em modo simulado, também é possível forçar o nível das entradas <strong>IN1 a IN4</strong>.
+        </div>
+
+        <div class="field">
+          <label for="customFrame">Quadro hexadecimal manual</label>
+          <textarea id="customFrame" placeholder="Exemplo: FF 05 00 00 FF 00 99 E4"></textarea>
+          <div class="subpanel-action-grid">
+            <button id="btnSendCustom" class="subpanel-action-btn btn-frame-panel" type="button">
+              <svg class="panel-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h12"></path><path d="M12 6l6 6-6 6"></path></svg>
+              <span class="panel-action-text"><span class="panel-action-title">Enviar quadro</span><span class="panel-action-subtitle">Transmitir bytes</span></span>
+            </button>
+            <button id="btnCalcCustom" class="subpanel-action-btn btn-crc-panel" type="button">
+              <svg class="panel-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10"></path><path d="M7 12h6"></path><path d="M7 17h10"></path><rect x="4" y="4" width="16" height="16" rx="2"></rect></svg>
+              <span class="panel-action-text"><span class="panel-action-title">Calcular CRC</span><span class="panel-action-subtitle">Completar verificação</span></span>
+            </button>
+            <button id="btnClearFrame" class="subpanel-action-btn btn-clear-panel" type="button">
+              <svg class="panel-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14"></path><path d="M9 6V4h6v2"></path><path d="M8 10v6"></path><path d="M12 10v6"></path><path d="M16 10v6"></path><path d="M7 6l1 13h8l1-13"></path></svg>
+              <span class="panel-action-text"><span class="panel-action-title">Limpar</span><span class="panel-action-subtitle">Apagar quadro</span></span>
+            </button>
+          </div>
+          <div class="hint">Aceita bytes em hexadecimal separados por espaço. O botão <strong>Calcular CRC</strong> adiciona automaticamente os 2 bytes finais.</div>
+        </div>
+
+        <div class="field">
+          <label>Comandos rápidos</label>
+          <div class="subpanel-action-grid cols-3">
+            <button id="btnAllOn" class="subpanel-action-btn btn-allon-panel" type="button">
+              <svg class="panel-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v5"></path><path d="M8 6.5a7 7 0 1 0 8 0"></path></svg>
+              <span class="panel-action-text"><span class="panel-action-title">Ligar todos</span><span class="panel-action-subtitle">Comando geral ON</span></span>
+            </button>
+            <button id="btnAllOff" class="subpanel-action-btn btn-alloff-panel" type="button">
+              <svg class="panel-action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M9 9l6 6"></path><path d="M15 9l-6 6"></path></svg>
+              <span class="panel-action-text"><span class="panel-action-title">Desligar todos</span><span class="panel-action-subtitle">Comando geral OFF</span></span>
+            </button>
+            <button id="btnReadInputs" class="subpanel-action-btn btn-inputs-panel" type="button" title="Sincronização manual opcional das entradas IN1 a IN4">
+              <svg class="panel-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.66-5.66"></path><path d="M20 4v6h-6"></path><path d="M20 12a8 8 0 0 1-13.66 5.66"></path><path d="M4 20v-6h6"></path></svg>
+              <span class="panel-action-text"><span class="panel-action-title">Sincronizar entradas</span><span class="panel-action-subtitle">Leitura manual opcional</span></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Log de eventos</label>
+          <div id="logOutput" class="terminal" aria-live="polite"></div>
+          <div class="button-row"><button id="btnClearLog" class="btn-secondary" type="button" style="padding:10px 14px;">Limpar log</button></div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="panel">
+      <div class="hero">
+        <div class="hero-top">
+          <div>
+            <h1>Simulador Modbus RTU · Relé 4 Canais</h1>
+            <p>As lâmpadas interativas representam o estado de cada relé, com operação simulada quando não houver hardware e comunicação real via RS485/Modbus RTU.</p>
+          </div>
+          <div class="hero-actions">
+            <button id="themeToggle" class="theme-toggle" type="button" aria-label="Alternar tema" title="Alternar tema"><svg id="themeIcon" viewBox="0 0 24 24" aria-hidden="true"></svg><span id="themeText">Tema escuro</span></button>
+            <div class="version-badge">Versão: v1.2.1</div>
+          </div>
+        </div>
+        <div class="status-badges">
+          <div class="badge"><span id="serialDot" class="dot"></span><span id="serialText">Serial desconectada</span></div>
+          <div class="badge"><span id="modeDot" class="dot simulation"></span><span id="modeText">Modo simulação desativado</span></div>
+          <div class="badge"><span class="dot connected" style="background:#60a5fa;box-shadow:0 0 0 4px rgba(96,165,250,0.12)"></span><span id="addressText">Endereço: 255</span></div>
+        </div>
+      </div>
+
+      <div class="workspace">
+        <section>
+          <div class="panel-header" style="padding:0 0 14px;border-bottom:none;background:none;">
+            <div>
+              <h2 class="panel-title">Saídas DO1 a DO4</h2>
+              <p class="panel-subtitle">Lâmpadas com estado visual das saídas a relé.</p>
+            </div>
+          </div>
+          <div class="relay-grid" id="relayGrid"></div>
+        </section>
+
+        <section>
+          <div class="panel-header" style="padding:0 0 14px;border-bottom:none;background:none;">
+            <div>
+              <h2 class="panel-title">Entradas IN1 a IN4</h2>
+              <p class="panel-subtitle">Indicadores visuais de nível alto e nível baixo. Em simulação, cada canal pode ser alternado manualmente.</p>
+            </div>
+          </div>
+          <div class="input-grid" id="inputGrid"></div>
+        </section>
+
+        <section class="monitor-grid">
+          <div class="frame-box">
+            <div class="panel-header" style="padding:0 0 12px;border-bottom:1px solid var(--border);background:none;">
+              <div>
+                <h2 class="panel-title">Monitor de quadros</h2>
+                <p class="panel-subtitle">Visualização do último quadro transmitido, recebido e interpretação dos estados.</p>
+              </div>
+            </div>
+            <div class="field"><label for="lastTx">Último TX</label><input id="lastTx" type="text" readonly value="--" /></div>
+            <div class="field"><label for="lastRx">Último RX</label><input id="lastRx" type="text" readonly value="--" /></div>
+            <div class="field"><label for="frameInfo">Interpretação</label><textarea id="frameInfo" readonly>Pronto para operação.</textarea></div>
+          </div>
+
+          <div class="stack">
+            <div class="kpi-grid">
+              <div class="kpi"><div class="kpi-label">Relés ligados</div><div id="kpiOnCount" class="kpi-value">0</div></div>
+              <div class="kpi"><div class="kpi-label">Entradas ativas</div><div id="kpiInputCount" class="kpi-value">0</div></div>
+              <div class="kpi"><div class="kpi-label">Modo</div><div id="kpiMode" class="kpi-value">SIM</div></div>
+            </div>
+            <div class="frame-box">
+              <div class="panel-header" style="padding:0 0 12px;border-bottom:1px solid var(--border);background:none;">
+                <div>
+                  <h2 class="panel-title">Observações técnicas</h2>
+                  <p class="panel-subtitle">Parâmetros operacionais do módulo LC/Bestep com RS485 Modbus RTU.</p>
+                </div>
+              </div>
+              <div class="note">Endereço padrão: <strong>255</strong>. Baud rate padrão: <strong>9600 bps</strong>. Em modo real, as entradas <strong>IN1 a IN4</strong> são monitoradas automaticamente por leitura cíclica Modbus. O botão de sincronização permanece apenas como recurso manual de conferência.</div>
+              <div class="small">Compatível com navegador Chromium com suporte a <strong>Web Serial</strong>.</div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    "use strict";
+
+    const state = {
+      port: null,
+      reader: null,
+      writer: null,
+      readLoopActive: false,
+      isConnected: false,
+      simulationMode: false,
+      relayStates: [false, false, false, false],
+      inputStates: [false, false, false, false],
+      pendingReadBuffer: [],
+      lastTxText: "--",
+      lastRxText: "--",
+      theme: localStorage.getItem("modbus_theme") || "dark",
+      autoInputReadTimer: null,
+      autoInputReadMs: 500,
+      serialBusy: false
+    };
+
+    const ui = {
+      relayGrid: document.getElementById("relayGrid"),
+      inputGrid: document.getElementById("inputGrid"),
+      deviceAddress: document.getElementById("deviceAddress"),
+      baudRate: document.getElementById("baudRate"),
+      dataBits: document.getElementById("dataBits"),
+      stopBits: document.getElementById("stopBits"),
+      parity: document.getElementById("parity"),
+      responseTimeout: document.getElementById("responseTimeout"),
+      customFrame: document.getElementById("customFrame"),
+      logOutput: document.getElementById("logOutput"),
+      serialDot: document.getElementById("serialDot"),
+      serialText: document.getElementById("serialText"),
+      modeDot: document.getElementById("modeDot"),
+      modeText: document.getElementById("modeText"),
+      addressText: document.getElementById("addressText"),
+      lastTx: document.getElementById("lastTx"),
+      lastRx: document.getElementById("lastRx"),
+      frameInfo: document.getElementById("frameInfo"),
+      kpiOnCount: document.getElementById("kpiOnCount"),
+      kpiInputCount: document.getElementById("kpiInputCount"),
+      kpiMode: document.getElementById("kpiMode"),
+      btnConnect: document.getElementById("btnConnect"),
+      btnDisconnect: document.getElementById("btnDisconnect"),
+      btnSimulation: document.getElementById("btnSimulation"),
+      btnReadStatus: document.getElementById("btnReadStatus"),
+      btnSendCustom: document.getElementById("btnSendCustom"),
+      btnCalcCustom: document.getElementById("btnCalcCustom"),
+      btnClearFrame: document.getElementById("btnClearFrame"),
+      btnAllOn: document.getElementById("btnAllOn"),
+      btnAllOff: document.getElementById("btnAllOff"),
+      btnReadInputs: document.getElementById("btnReadInputs"),
+      btnClearLog: document.getElementById("btnClearLog"),
+      themeToggle: document.getElementById("themeToggle"),
+      themeText: document.getElementById("themeText"),
+      themeIcon: document.getElementById("themeIcon")
+    };
+
+    const relayMeta = [
+      { id: 1, label: "Relé 1", tag: "DO1" },
+      { id: 2, label: "Relé 2", tag: "DO2" },
+      { id: 3, label: "Relé 3", tag: "DO3" },
+      { id: 4, label: "Relé 4", tag: "DO4" }
+    ];
+
+    const inputMeta = [
+      { id: 1, label: "Entrada 1", tag: "IN1" },
+      { id: 2, label: "Entrada 2", tag: "IN2" },
+      { id: 3, label: "Entrada 3", tag: "IN3" },
+      { id: 4, label: "Entrada 4", tag: "IN4" }
+    ];
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function delay(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function log(message, level = "ok") {
+      const now = new Date();
+      const timestamp = now.toLocaleTimeString("pt-BR", { hour12: false });
+      const line = document.createElement("div");
+      line.className = level;
+      line.textContent = `[${timestamp}] ${message}`;
+      ui.logOutput.appendChild(line);
+      ui.logOutput.scrollTop = ui.logOutput.scrollHeight;
+    }
+
+    function toHex(value) {
+      return Number(value).toString(16).toUpperCase().padStart(2, "0");
+    }
+
+    function bytesToHex(bytes) {
+      return Array.from(bytes, byte => toHex(byte)).join(" ");
+    }
+
+    function parseHexString(text) {
+      const clean = String(text || "").replace(/[^0-9A-Fa-f\s]/g, " ").trim();
+      if (!clean) return [];
+      return clean.split(/\s+/).map(token => {
+        if (token.length > 2) throw new Error(`Byte inválido: ${token}`);
+        const value = parseInt(token, 16);
+        if (Number.isNaN(value) || value < 0 || value > 255) throw new Error(`Byte inválido: ${token}`);
+        return value;
+      });
+    }
+
+    function getDeviceAddress() {
+      const addr = Number(ui.deviceAddress.value);
+      return Number.isFinite(addr) ? clamp(addr, 1, 255) : 255;
+    }
+
+    function getTimeout() {
+      const value = Number(ui.responseTimeout.value);
+      return Number.isFinite(value) && value >= 50 ? value : 300;
+    }
+
+    function crc16Modbus(bytes) {
+      let crc = 0xFFFF;
+      for (const byte of bytes) {
+        crc ^= byte;
+        for (let i = 0; i < 8; i++) {
+          const lsb = crc & 0x0001;
+          crc >>= 1;
+          if (lsb) crc ^= 0xA001;
+        }
+      }
+      return crc & 0xFFFF;
+    }
+
+    function appendCRC(bytes) {
+      const crc = crc16Modbus(bytes);
+      return [...bytes, crc & 0xFF, (crc >> 8) & 0xFF];
+    }
+
+    function buildWriteSingleCoilFrame(address, channelIndex, on) {
+      return appendCRC([address, 0x05, 0x00, channelIndex, on ? 0xFF : 0x00, 0x00]);
+    }
+
+    function buildWriteAllFrame(address, on) {
+      return appendCRC([address, 0x0F, 0x00, 0x00, 0x00, 0x08, 0x01, on ? 0xFF : 0x00]);
+    }
+
+    function buildReadRelayStatusFrame(address) {
+      return appendCRC([address, 0x01, 0x00, 0x00, 0x00, 0x08]);
+    }
+
+    function buildReadInputStatusFrame(address) {
+      return appendCRC([address, 0x02, 0x00, 0x00, 0x00, 0x08]);
+    }
+
+    function createLampSVG() {
+      return `
+        <svg class="lamp" viewBox="0 0 180 240" aria-hidden="true">
+          <ellipse class="lamp-glow" cx="90" cy="78" rx="58" ry="58"></ellipse>
+          <path class="lamp-bulb" d="M90 18c-34.79 0-63 27.31-63 61 0 23.59 13.65 38.42 25.15 50.91 8.72 9.47 14.85 16.78 16.78 29.09h42.14c1.94-12.31 8.07-19.62 16.79-29.09C139.35 117.42 153 102.59 153 79c0-33.69-28.21-61-63-61z"></path>
+          <path class="lamp-detail" d="M68 77c6-12 16-18 30-18"></path>
+          <path class="lamp-detail" d="M70 106h40"></path>
+          <path class="lamp-detail" d="M74 121h32"></path>
+          <rect class="lamp-base" x="65" y="159" width="50" height="22" rx="8"></rect>
+          <rect class="lamp-base" x="68" y="182" width="44" height="18" rx="6" opacity="0.92"></rect>
+          <rect class="lamp-base" x="73" y="201" width="34" height="22" rx="6" opacity="0.85"></rect>
+        </svg>`;
+    }
+
+    function createPushbuttonSVG() {
+      return `
+        <svg class="pushbutton" viewBox="0 0 110 150" aria-hidden="true">
+          <rect class="pb-frame" x="22" y="16" width="58" height="116" rx="10"></rect>
+          <rect class="pb-green" x="27" y="21" width="48" height="48" rx="8"></rect>
+          <rect class="pb-red" x="27" y="79" width="48" height="48" rx="8"></rect>
+          <path class="pb-mark" d="M51 33v24"></path>
+          <circle class="pb-mark" cx="51" cy="103" r="11"></circle>
+        </svg>`;
+    }
+
+    function renderRelays() {
+      ui.relayGrid.innerHTML = relayMeta.map((relay, index) => {
+        const isOn = state.relayStates[index];
+        return `
+          <article class="relay-card ${isOn ? "on" : "off"}">
+            <div class="relay-header">
+              <div>
+                <h3 class="relay-name">${relay.label}</h3>
+                <div class="small">Canal de saída ${relay.id}</div>
+              </div>
+              <span class="relay-tag">${relay.tag}</span>
+            </div>
+
+            <div class="lamp-wrap">${createLampSVG()}</div>
+
+            <div class="relay-state">
+              <span class="state-dot"></span>
+              <span>${isOn ? "Ligado" : "Desligado"}</span>
+            </div>
+
+            <div class="relay-actions">
+              <button class="btn-success" type="button" onclick="app.turnRelay(${relay.id}, true)" aria-label="Ligar relé ${relay.id}" title="Ligar relé ${relay.id}">
+                <svg class="relay-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M10 8.5L15.5 12L10 15.5Z" fill="currentColor" stroke="none"></path></svg>
+              </button>
+              <button class="btn-danger" type="button" onclick="app.turnRelay(${relay.id}, false)" aria-label="Desligar relé ${relay.id}" title="Desligar relé ${relay.id}">
+                <svg class="relay-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><rect x="9" y="9" width="6" height="6" rx="0.8" fill="currentColor" stroke="none"></rect></svg>
+              </button>
+              <button class="btn-toggle" type="button" onclick="app.toggleRelay(${relay.id})" aria-label="Alternar relé ${relay.id}" title="Alternar relé ${relay.id}">
+                <svg class="relay-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5h10"></path><path d="M12 4.5l3 3-3 3"></path><path d="M19 16.5H9"></path><path d="M12 13.5l-3 3 3 3"></path><circle cx="12" cy="12" r="9"></circle></svg>
+              </button>
+            </div>
+          </article>`;
+      }).join("");
+    }
+
+    function renderInputs() {
+      ui.inputGrid.innerHTML = inputMeta.map((input, index) => {
+        const isHigh = state.inputStates[index];
+        const simButtonText = state.simulationMode ? `Simular ${isHigh ? "baixo" : "alto"}` : "Somente leitura";
+        const simButtonTitle = state.simulationMode ? "Alternar nível da entrada" : "Disponível apenas na simulação";
+        const simHelperText = state.simulationMode ? "Disponível no modo simulado." : "Leia pelo comando Modbus 0x02.";
+
+        return `
+          <article class="input-card ${isHigh ? "high" : "low"}">
+            <div class="input-header">
+              <div>
+                <h3 class="input-name">${input.label}</h3>
+                <div class="small">Leitura digital de nível</div>
+              </div>
+              <span class="input-tag">${input.tag}</span>
+            </div>
+
+            <div class="input-state">
+              <span class="state-dot"></span>
+              <span>${isHigh ? "Nível alto" : "Nível baixo"}</span>
+            </div>
+
+            <div class="pushbutton-wrap">${createPushbuttonSVG()}</div>
+
+            <div class="level-badges">
+              <span class="level-pill ${!isHigh ? "active-low" : ""}">BAIXO</span>
+              <span class="level-pill ${isHigh ? "active-high" : ""}">ALTO</span>
+            </div>
+
+            <div class="input-action">
+              <button class="${state.simulationMode ? "btn-toggle" : "theme-toggle-small"}" type="button" onclick="app.toggleInputSim(${input.id})" ${state.simulationMode ? "" : "disabled"} aria-label="Simular entrada ${input.id}" title="${simButtonTitle}">
+                <svg class="relay-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="6" rx="1.5"></rect><rect x="5" y="14" width="14" height="6" rx="1.5"></rect><path d="M12 6.5v1"></path><circle cx="12" cy="17" r="2.2"></circle></svg>
+                <span>${simButtonText}</span>
+              </button>
+              <div class="tiny">${simHelperText}</div>
+            </div>
+          </article>`;
+      }).join("");
+    }
+
+    function updateThemeUI() {
+      const isLight = state.theme === "light";
+      document.body.classList.toggle("light-theme", isLight);
+      ui.themeText.textContent = isLight ? "Tema claro" : "Tema escuro";
+      ui.themeIcon.innerHTML = isLight
+        ? '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="M4.93 4.93l1.41 1.41"></path><path d="M17.66 17.66l1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="M4.93 19.07l1.41-1.41"></path><path d="M17.66 6.34l1.41-1.41"></path>'
+        : '<path d="M21 12.79A9 9 0 1 1 11.21 3c-.06.33-.09.67-.09 1.01A7 7 0 0 0 18 11a7.2 7.2 0 0 0 3-.21Z"></path>';
+    }
+
+    function updateKPIs() {
+      ui.kpiOnCount.textContent = String(state.relayStates.filter(Boolean).length);
+      ui.kpiInputCount.textContent = String(state.inputStates.filter(Boolean).length);
+      ui.kpiMode.textContent = state.simulationMode ? "SIM" : (state.isConnected ? "REAL" : "AGUARD.");
+      ui.addressText.textContent = `Endereço: ${getDeviceAddress()}`;
+    }
+
+    function updateStatusUI() {
+      ui.serialDot.classList.toggle("connected", state.isConnected);
+      ui.serialText.textContent = state.isConnected ? "Serial conectada" : "Serial desconectada";
+      ui.modeText.textContent = state.simulationMode ? "Modo simulação ativado" : "Modo simulação desativado";
+      ui.btnConnect.disabled = state.isConnected;
+      ui.btnDisconnect.disabled = !state.isConnected;
+
+      const simTitle = ui.btnSimulation.querySelector(".panel-action-title");
+      const simSubtitle = ui.btnSimulation.querySelector(".panel-action-subtitle");
+      if (simTitle) simTitle.textContent = state.simulationMode ? "Desativar simulação" : "Ativar simulação";
+      if (simSubtitle) simSubtitle.textContent = state.simulationMode ? "Retornar ao modo real" : "Operação sem hardware";
+
+      const readInputsTitle = ui.btnReadInputs.querySelector(".panel-action-title");
+      const readInputsSubtitle = ui.btnReadInputs.querySelector(".panel-action-subtitle");
+      if (readInputsTitle) readInputsTitle.textContent = "Sincronizar entradas";
+      if (readInputsSubtitle) {
+        readInputsSubtitle.textContent = state.simulationMode
+          ? "Na simulação, use os cartões IN1 a IN4"
+          : (state.isConnected ? `Leitura automática a cada ${state.autoInputReadMs} ms` : "Leitura manual opcional");
+      }
+
+      updateKPIs();
+    }
+
+    function renderAll() {
+      renderRelays();
+      renderInputs();
+      updateThemeUI();
+      updateStatusUI();
+    }
+
+    function setLastFrames(txBytes = null, rxBytes = null, info = "") {
+      if (txBytes) {
+        state.lastTxText = bytesToHex(txBytes);
+        ui.lastTx.value = state.lastTxText;
+      }
+      if (rxBytes) {
+        state.lastRxText = bytesToHex(rxBytes);
+        ui.lastRx.value = state.lastRxText;
+      }
+      if (info) ui.frameInfo.value = info;
+    }
+
+    async function connectSerial() {
+      if (!("serial" in navigator)) {
+        log("Este navegador não suporta Web Serial. Use Chrome, Edge ou similar.", "err");
+        alert("Seu navegador não suporta Web Serial. Use um navegador Chromium recente.");
+        return;
+      }
+
+      try {
+        state.port = await navigator.serial.requestPort();
+        await state.port.open({
+          baudRate: Number(ui.baudRate.value),
+          dataBits: Number(ui.dataBits.value),
+          stopBits: Number(ui.stopBits.value),
+          parity: ui.parity.value,
+          bufferSize: 255,
+          flowControl: "none"
+        });
+
+        state.writer = state.port.writable.getWriter();
+        state.readLoopActive = true;
+        readSerialLoop().catch(error => log(`Falha no loop de leitura: ${error.message}`, "err"));
+        state.isConnected = true;
+        updateStatusUI();
+        startAutoInputRead();
+        log(`Serial conectada com sucesso em ${ui.baudRate.value} bps.`, "ok");
+        log(`Monitoramento automático das entradas IN1 a IN4 iniciado com ciclo de ${state.autoInputReadMs} ms.`, "ok");
+      } catch (error) {
+        log(`Falha ao conectar serial: ${error.message}`, "err");
+      }
+    }
+
+    async function disconnectSerial() {
+      stopAutoInputRead();
+      try {
+        state.readLoopActive = false;
+
+        if (state.reader) {
+          await state.reader.cancel().catch(() => {});
+          state.reader.releaseLock();
+          state.reader = null;
+        }
+
+        if (state.writer) {
+          state.writer.releaseLock();
+          state.writer = null;
+        }
+
+        if (state.port) {
+          await state.port.close().catch(() => {});
+          state.port = null;
+        }
+      } finally {
+        state.isConnected = false;
+        updateStatusUI();
+        log("Serial desconectada.", "warn");
+      }
+    }
+
+    async function readSerialLoop() {
+      while (state.port && state.port.readable && state.readLoopActive) {
+        state.reader = state.port.readable.getReader();
+        try {
+          while (state.readLoopActive) {
+            const { value, done } = await state.reader.read();
+            if (done) break;
+            if (value && value.length) state.pendingReadBuffer.push(...value);
+          }
+        } finally {
+          state.reader.releaseLock();
+          state.reader = null;
+        }
+      }
+    }
+
+    function interpretFrame(bytes) {
+      if (!bytes || bytes.length < 2) return "Quadro vazio ou inválido.";
+      const functionCode = bytes[1];
+      switch (functionCode) {
+        case 0x01: return "Leitura do estado dos relés.";
+        case 0x02: return "Leitura do estado das entradas.";
+        case 0x05: return "Escrita de bobina individual.";
+        case 0x0F: return "Escrita múltipla de bobinas.";
+        default: return `Função Modbus 0x${toHex(functionCode)} recebida.`;
+      }
+    }
+
+    async function sendFrame(txBytes, description = "Comando") {
+      if (state.serialBusy) return null;
+      state.serialBusy = true;
+      try {
+        setLastFrames(txBytes, null, description);
+        log(`TX ${description}: ${bytesToHex(txBytes)}`, "tx");
+
+        if (state.simulationMode) {
+          const rxBytes = simulateResponse(txBytes);
+          if (rxBytes) {
+            await delay(120);
+            handleReceivedFrame(rxBytes, `${description} [simulado]`);
+          }
+          return rxBytes;
+        }
+
+        if (!state.isConnected || !state.writer) throw new Error("Serial não conectada. Ative o modo simulação ou conecte a porta serial.");
+
+        state.pendingReadBuffer = [];
+        await state.writer.write(new Uint8Array(txBytes));
+
+        const timeoutMs = getTimeout();
+        const startedAt = performance.now();
+        while (performance.now() - startedAt < timeoutMs) {
+          if (state.pendingReadBuffer.length > 0) {
+            await delay(30);
+            const rxBytes = [...state.pendingReadBuffer];
+            state.pendingReadBuffer = [];
+            handleReceivedFrame(rxBytes, description);
+            return rxBytes;
+          }
+          await delay(10);
+        }
+
+        log(`Timeout de resposta após ${timeoutMs} ms.`, "warn");
+        ui.frameInfo.value = `${description}: sem resposta dentro do timeout configurado.`;
+        return null;
+      } finally {
+        state.serialBusy = false;
+      }
+    }
+
+    function handleReceivedFrame(rxBytes, description = "Resposta") {
+      setLastFrames(null, rxBytes, `${description}: ${interpretFrame(rxBytes)}`);
+      log(`RX ${description}: ${bytesToHex(rxBytes)}`, "rx");
+      interpretAndApplyFrame(rxBytes);
+      return rxBytes;
+    }
+
+    function interpretAndApplyFrame(bytes) {
+      if (!bytes || bytes.length < 4) return;
+      const functionCode = bytes[1];
+
+      if (functionCode === 0x01 && bytes.length >= 6) {
+        const statusByte = bytes[3] || 0;
+        for (let i = 0; i < 4; i++) state.relayStates[i] = Boolean((statusByte >> i) & 0x01);
+        renderRelays();
+        updateKPIs();
+        ui.frameInfo.value = `Estados dos relés atualizados pelo retorno Modbus. Byte de status: 0x${toHex(statusByte)}.`;
+      }
+
+      if (functionCode === 0x02 && bytes.length >= 6) {
+        const statusByte = bytes[3] || 0;
+        for (let i = 0; i < 4; i++) state.inputStates[i] = Boolean((statusByte >> i) & 0x01);
+        renderInputs();
+        updateKPIs();
+        ui.frameInfo.value = `Estados das entradas atualizados. Byte de status: 0x${toHex(statusByte)}.`;
+      }
+
+      if (functionCode === 0x05 && bytes.length >= 6) {
+        const relayIndex = bytes[3];
+        if (relayIndex >= 0 && relayIndex < 4) {
+          state.relayStates[relayIndex] = bytes[4] === 0xFF;
+          renderRelays();
+          updateKPIs();
+          ui.frameInfo.value = `Retorno de escrita individual confirmado para o relé ${relayIndex + 1}.`;
+        }
+      }
+
+      if (functionCode === 0x0F && bytes.length >= 6) {
+        ui.frameInfo.value = "Retorno de escrita múltipla confirmado pelo módulo.";
+      }
+    }
+
+    function simulateResponse(txBytes) {
+      const functionCode = txBytes[1];
+      const address = getDeviceAddress();
+
+      if (functionCode === 0x05) {
+        const relayIndex = txBytes[3];
+        const turnOn = txBytes[4] === 0xFF;
+        if (relayIndex >= 0 && relayIndex < 4) {
+          state.relayStates[relayIndex] = turnOn;
+          renderRelays();
+          updateKPIs();
+        }
+        return [...txBytes];
+      }
+
+      if (functionCode === 0x0F) {
+        const on = txBytes[7] === 0xFF;
+        state.relayStates = state.relayStates.map(() => on);
+        renderRelays();
+        updateKPIs();
+        return appendCRC([address, 0x0F, 0x00, 0x00, 0x00, 0x08]);
+      }
+
+      if (functionCode === 0x01) {
+        let statusByte = 0;
+        for (let i = 0; i < 4; i++) if (state.relayStates[i]) statusByte |= (1 << i);
+        return appendCRC([address, 0x01, 0x01, statusByte]);
+      }
+
+      if (functionCode === 0x02) {
+        let statusByte = 0;
+        for (let i = 0; i < 4; i++) if (state.inputStates[i]) statusByte |= (1 << i);
+        return appendCRC([address, 0x02, 0x01, statusByte]);
+      }
+
+      return null;
+    }
+
+    async function turnRelay(relayId, on) {
+      const frame = buildWriteSingleCoilFrame(getDeviceAddress(), relayId - 1, on);
+      try {
+        await sendFrame(frame, `${on ? "Ligar" : "Desligar"} relé ${relayId}`);
+      } catch (error) {
+        log(error.message, "err");
+      }
+    }
+
+    async function toggleRelay(relayId) {
+      await turnRelay(relayId, !state.relayStates[relayId - 1]);
+    }
+
+    async function turnAll(on) {
+      const frame = buildWriteAllFrame(getDeviceAddress(), on);
+      try {
+        await sendFrame(frame, on ? "Ligar todos os relés" : "Desligar todos os relés");
+        if (!state.simulationMode) await readRelayStatus();
+      } catch (error) {
+        log(error.message, "err");
+      }
+    }
+
+    async function readRelayStatus() {
+      const frame = buildReadRelayStatusFrame(getDeviceAddress());
+      try {
+        await sendFrame(frame, "Leitura do estado dos relés");
+      } catch (error) {
+        log(error.message, "err");
+      }
+    }
+
+    async function readInputs(isAutomatic = false) {
+      const frame = buildReadInputStatusFrame(getDeviceAddress());
+      try {
+        await sendFrame(frame, isAutomatic ? "Leitura automática das entradas optoacopladas" : "Leitura das entradas optoacopladas");
+      } catch (error) {
+        log(error.message, "err");
+      }
+    }
+
+    function toggleInputSim(inputId) {
+      if (!state.simulationMode) return;
+      const index = inputId - 1;
+      state.inputStates[index] = !state.inputStates[index];
+      renderInputs();
+      updateKPIs();
+      log(`Entrada IN${inputId} simulada para ${state.inputStates[index] ? "nível alto" : "nível baixo"}.`, "ok");
+    }
+
+    function startAutoInputRead() {
+      stopAutoInputRead();
+      if (!state.isConnected || state.simulationMode) return;
+      state.autoInputReadTimer = window.setInterval(() => {
+        if (!state.isConnected || state.simulationMode || state.serialBusy) return;
+        readInputs(true).catch(error => log(error.message, "err"));
+      }, state.autoInputReadMs);
+    }
+
+    function stopAutoInputRead() {
+      if (state.autoInputReadTimer) {
+        clearInterval(state.autoInputReadTimer);
+        state.autoInputReadTimer = null;
+      }
+    }
+
+    function calculateCustomCRC() {
+      try {
+        const bytes = parseHexString(ui.customFrame.value);
+        if (!bytes.length) throw new Error("Digite ao menos 1 byte em hexadecimal.");
+        ui.customFrame.value = bytesToHex(appendCRC(bytes));
+        log(`CRC calculado para quadro manual: ${ui.customFrame.value}`, "ok");
+      } catch (error) {
+        log(error.message, "err");
+      }
+    }
+
+    async function sendCustomFrame() {
+      try {
+        const txBytes = parseHexString(ui.customFrame.value);
+        if (!txBytes.length) throw new Error("Digite um quadro hexadecimal antes de enviar.");
+        await sendFrame(txBytes, "Quadro manual");
+      } catch (error) {
+        log(error.message, "err");
+      }
+    }
+
+    function clearLog() {
+      ui.logOutput.innerHTML = "";
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      localStorage.setItem("modbus_theme", state.theme);
+      updateThemeUI();
+    }
+
+    function bindEvents() {
+      ui.btnConnect.addEventListener("click", connectSerial);
+      ui.btnDisconnect.addEventListener("click", disconnectSerial);
+      ui.btnSimulation.addEventListener("click", () => {
+        state.simulationMode = !state.simulationMode;
+        if (state.simulationMode) stopAutoInputRead(); else startAutoInputRead();
+        renderInputs();
+        updateStatusUI();
+        log(`Modo simulação ${state.simulationMode ? "ativado" : "desativado"}.`, "warn");
+      });
+      ui.btnReadStatus.addEventListener("click", readRelayStatus);
+      ui.btnReadInputs.addEventListener("click", () => readInputs(false));
+      ui.btnAllOn.addEventListener("click", () => turnAll(true));
+      ui.btnAllOff.addEventListener("click", () => turnAll(false));
+      ui.btnCalcCustom.addEventListener("click", calculateCustomCRC);
+      ui.btnSendCustom.addEventListener("click", sendCustomFrame);
+      ui.btnClearFrame.addEventListener("click", () => { ui.customFrame.value = ""; });
+      ui.btnClearLog.addEventListener("click", clearLog);
+      ui.themeToggle.addEventListener("click", toggleTheme);
+      ui.deviceAddress.addEventListener("input", () => {
+        ui.deviceAddress.value = String(clamp(Number(ui.deviceAddress.value || 255), 1, 255));
+        updateKPIs();
+      });
+    }
+
+    const app = {
+      turnRelay,
+      toggleRelay,
+      readRelayStatus,
+      readInputs,
+      toggleInputSim,
+      turnAllOn: () => turnAll(true),
+      turnAllOff: () => turnAll(false)
+    };
+
+    window.app = app;
+
+    function init() {
+      renderAll();
+      bindEvents();
+      setLastFrames(null, null, "Pronto para operação.");
+      log("Interface inicializada. Ative o modo simulação ou conecte a porta serial.", "ok");
+      log("Entradas IN1 a IN4 agora usam BAIXO em vermelho e ALTO em verde, com contraste ajustado para os temas claro e escuro.", "ok");
+    }
+
+    init();
+  </script>
+</body>
+</html>
